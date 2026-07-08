@@ -73,7 +73,7 @@ export default function AttendancePage() {
 
   const fetch = useCallback(() => {
     setLoading(true);
-    api.get('/attendance', { params: { month, year, employee: empFilter, limit: 100 } })
+    api.get('/attendance', { params: { month, year, ...(empFilter && { employee: empFilter }), limit: 100 } })
       .then(r => setRecords(r.data.records || []))
       .finally(() => setLoading(false));
   }, [month, year, empFilter]);
