@@ -26,7 +26,7 @@ class ChangePasswordRequest(BaseModel):
     newPassword: str
 
 def user_to_dict(user):
-    return {"id": user.id, "name": user.name, "email": user.email, "role": user.role, "isActive": user.isActive}
+    return {"id": user.id, "name": user.name, "email": user.email, "role": user.role, "isActive": user.isActive, "employeeId": user.employeeId}
 
 @router.post("/login")
 def login(request: LoginRequest, db: Session = Depends(get_db)):

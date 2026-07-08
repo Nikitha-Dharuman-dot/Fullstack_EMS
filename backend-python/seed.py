@@ -97,16 +97,35 @@ print("Leave records created")
 users = [
     {"name": "Nikitha Dharuman", "email": "nikitha@company.com", "password": auth.hash_password("admin123"), "role": "Admin"},
     {"name": "Priya Sharma", "email": "hr@company.com", "password": auth.hash_password("hr123456"), "role": "HR", "employeeId": emps[1].id},
-    {"name": "Arjun Kumar", "email": "emp@company.com", "password": auth.hash_password("emp12345"), "role": "Employee", "employeeId": emps[0].id},
 ]
 for u in users:
     user = models.User(**u)
     db.add(user)
 db.commit()
-print("Users created")
+print("Users created (Admin, HR)")
+
+# One login per employee: firstname@company.com / Firstname@123
+employee_logins = []
+for emp, e in zip(emps, emp_data):
+    first_name = e["firstName"]
+    login_email = f"{first_name.lower()}@company.com"
+    login_password = f"{first_name}@123"
+    user = models.User(
+        name=f"{first_name} {e['lastName']}",
+        email=login_email,
+        password=auth.hash_password(login_password),
+        role="Employee",
+        employeeId=emp.id,
+    )
+    db.add(user)
+    employee_logins.append((login_email, login_password))
+db.commit()
+print(f"Employee logins created ({len(employee_logins)})")
 
 print("\n🎉 Seed complete!")
 print("  Admin  → nikitha@company.com / admin123")
 print("  HR     → hr@company.com / hr123456")
-print("  Emp    → emp@company.com / emp12345")
+print("  Employee logins:")
+for login_email, login_password in employee_logins:
+    print(f"    {login_email} / {login_password}")
 db.close()

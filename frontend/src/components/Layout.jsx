@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import api from '../utils/api';
 
 const Icons = {
   dashboard: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>,
@@ -14,35 +15,86 @@ const Icons = {
 export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [pendingLeaves, setPendingLeaves] = useState(0);
   const initials = user?.name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
+  const isEmployee = user?.role === 'Employee';
+  const isAdmin = user?.role === 'Admin' || user?.role === 'HR';
+
+  // Fetch pending leave count every 30 seconds for Admin/HR
+  useEffect(() => {
+    if (!isAdmin) return;
+    const fetchPending = () => {
+      api.get('/leaves', { params: { status: 'Pending', limit: 1 } })
+        .then(r => setPendingLeaves(r.data.total || 0))
+        .catch(() => {});
+    };
+    fetchPending();
+    const interval = setInterval(fetchPending, 30000);
+    return () => clearInterval(interval);
+  }, [isAdmin]);
 
   const handleLogout = () => { logout(); navigate('/login'); };
 
-  const navItems = [
+  const adminNavItems = [
     { to: '/dashboard', icon: Icons.dashboard, label: 'Dashboard' },
     { to: '/employees', icon: Icons.employees, label: 'Employees' },
     { to: '/departments', icon: Icons.departments, label: 'Departments' },
     { to: '/attendance', icon: Icons.attendance, label: 'Attendance' },
-    { to: '/leaves', icon: Icons.leaves, label: 'Leave Requests' },
+    { to: '/leaves', icon: Icons.leaves, label: 'Leave Requests', badge: pendingLeaves },
   ];
+
+  const employeeNavItems = [
+    { to: '/dashboard', icon: Icons.dashboard, label: 'Dashboard' },
+    { to: '/attendance', icon: Icons.attendance, label: 'My Attendance' },
+    { to: '/leaves', icon: Icons.leaves, label: 'My Leaves' },
+  ];
+
+  const navItems = isEmployee ? employeeNavItems : adminNavItems;
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <div className="sidebar-logo">
           <h1>Employ<span>Sync</span></h1>
-          <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>Management System</div>
+          <div className="sidebar-logo-sub">Management System</div>
         </div>
         <nav className="sidebar-nav">
           <div className="nav-section">Main</div>
           {navItems.map(item => (
             <NavLink key={item.to} to={item.to}
               className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-              {item.icon}{item.label}
+              {item.icon}
+              <span style={{ flex: 1 }}>{item.label}</span>
+              {item.badge > 0 && (
+                <span style={{
+                  background: '#ef4444',
+                  color: '#fff',
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  padding: '2px 6px',
+                  borderRadius: '100px',
+                  minWidth: '18px',
+                  textAlign: 'center',
+                  lineHeight: '14px',
+                  animation: 'pulse 2s ease-in-out infinite',
+                }}>
+                  {item.badge > 99 ? '99+' : item.badge}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>
         <div className="sidebar-footer">
+          <div style={{
+            display: 'inline-flex', alignItems: 'center', gap: '5px',
+            padding: '3px 10px', borderRadius: '100px', marginBottom: '8px',
+            fontSize: '11px', fontWeight: 700,
+            background: isAdmin ? 'rgba(96,165,250,0.15)' : 'rgba(34,211,164,0.15)',
+            color: isAdmin ? '#60a5fa' : '#22d3a4',
+          }}>
+            {isAdmin ? '🛡️ ' + user?.role : '👤 Employee'}
+          </div>
+
           <div className="user-chip" style={{ marginBottom: '8px' }}>
             <div className="user-avatar">{initials}</div>
             <div className="user-info">
@@ -50,7 +102,7 @@ export default function Layout() {
               <div className="user-role">{user?.role}</div>
             </div>
           </div>
-          <button className="nav-item" onClick={handleLogout} style={{ width: '100%', color: 'var(--danger)' }}>
+          <button className="nav-item" onClick={handleLogout} style={{ width: '100%', color: '#f87171' }}>
             {Icons.logout} Sign out
           </button>
         </div>
@@ -58,6 +110,13 @@ export default function Layout() {
       <div className="main-content">
         <Outlet />
       </div>
+
+      <style>{`
+        @keyframes pulse {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.8; transform: scale(1.1); }
+        }
+      `}</style>
     </div>
   );
 }

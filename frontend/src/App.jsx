@@ -11,11 +11,12 @@ import AttendancePage from './pages/AttendancePage';
 import LeavesPage from './pages/LeavesPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 
-const PrivateRoute = ({ children, roles }) => {
+const PrivateRoute = ({ children, adminOnly }) => {
   const { user, loading } = useAuth();
   if (loading) return <div className="loading-center"><div className="spinner"/></div>;
   if (!user) return <Navigate to="/login" />;
-  if (roles && !roles.includes(user.role)) return <Navigate to="/dashboard" />;
+  // If route is admin only and user is Employee, redirect to dashboard
+  if (adminOnly && user.role === 'Employee') return <Navigate to="/dashboard" />;
   return children;
 };
 
@@ -28,9 +29,11 @@ function AppRoutes() {
       <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
         <Route index element={<Navigate to="/dashboard" />} />
         <Route path="dashboard" element={<DashboardPage />} />
-        <Route path="employees" element={<EmployeesPage />} />
-        <Route path="employees/:id" element={<EmployeeDetailPage />} />
-        <Route path="departments" element={<DepartmentsPage />} />
+        {/* Admin/HR only pages */}
+        <Route path="employees" element={<PrivateRoute adminOnly><EmployeesPage /></PrivateRoute>} />
+        <Route path="employees/:id" element={<PrivateRoute adminOnly><EmployeeDetailPage /></PrivateRoute>} />
+        <Route path="departments" element={<PrivateRoute adminOnly><DepartmentsPage /></PrivateRoute>} />
+        {/* All roles */}
         <Route path="attendance" element={<AttendancePage />} />
         <Route path="leaves" element={<LeavesPage />} />
       </Route>
