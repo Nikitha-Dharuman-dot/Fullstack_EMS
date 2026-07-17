@@ -167,3 +167,4 @@ ems/
 - **Add pages** — Create page in `pages/`, add route in `App.jsx`, add nav item in `Layout.jsx`
 - **Production** — Set `NODE_ENV=production`, use `MONGODB_URI` pointing to Atlas, build frontend with `npm run build`
 "# EMS_project" 
+"# Fullstack_EMS" 
